@@ -20,7 +20,7 @@
 //      crowded instead with star ratings (360 "two stars" lines), "watered
 //      like a..." similes, and indirect-sunlight jokes. The guilt-watering
 //      angle and the HR escalation are this line's own.
-//   4. Economy. 145 characters, 31 words. Every clause earns its place:
+//   4. Economy. 145 characters, 29 words. Every clause earns its place:
 //      the ask sets the contract, the reality breaks it three ways
 //      (light, attention, water), and the punch closes the review.
 //      No filler, no star rating, no repeated joke.
@@ -52,10 +52,21 @@ function validateEntry(text: string): { chars: number; words: number } {
     throw new Error("review must have no double spaces");
   }
   const words = text.split(/\s+/).length;
+  if (words < 10 || words > 40) {
+    throw new Error(`review must be 10-40 words, got ${words}`);
+  }
+  if (text.includes("\t")) {
+    throw new Error("review must have no tab characters");
+  }
+  if (!/[.!?]$/.test(text)) {
+    throw new Error("review must end with terminal punctuation");
+  }
   // The plant speaks in the first person: the review must read as the
-  // plant judging its human, not a human describing a plant.
-  if (!/\bI\b/.test(text)) {
-    throw new Error("review must be written in the plant's own voice (first person)");
+  // plant judging its human, not a human describing a plant. One "I"
+  // could be an accident; the voice has to carry through the review.
+  const firstPerson = text.match(/\bI\b/g) || [];
+  if (firstPerson.length < 2) {
+    throw new Error("review must be written in the plant's own voice (first person, at least twice)");
   }
   // The review must actually cover the caretaking under review: the
   // light it gets and the watering it receives.
@@ -64,6 +75,22 @@ function validateEntry(text: string): { chars: number; words: number } {
   }
   if (!/(windowsill|shelf|light|sun|window)/i.test(text)) {
     throw new Error("review must be honest about the light");
+  }
+  // The review must name the human being reviewed, not just the plant's
+  // conditions — otherwise it is a diary entry, not a performance review.
+  if (!/\b(man|woman|human|he|she|they|you)\b/i.test(text)) {
+    throw new Error("review must name the caretaker being reviewed");
+  }
+  // Comic structure: at least two sentences (the ask, then the reality
+  // and the punch), and the closing sentence must be short enough to
+  // land as a punchline, not trail off into a paragraph.
+  const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 0);
+  if (sentences.length < 2) {
+    throw new Error(`review must have at least 2 sentences, got ${sentences.length}`);
+  }
+  const lastSentence = sentences[sentences.length - 1];
+  if ([...lastSentence].length > 30) {
+    throw new Error(`closing sentence must be at most 30 characters (punchline), got ${[...lastSentence].length}`);
   }
   return { chars, words };
 }
